@@ -31,11 +31,25 @@ if not ENTRY.isalpha():
 
 def main() -> None:
     here = os.path.dirname(os.path.abspath(__file__))
-    with open(os.path.join(here, "entry.txt"), "w", encoding="utf-8") as f:
-        f.write(ENTRY)
+    # /output FIRST: the gate reads /output/entry.txt. In the grader /bot
+    # is read-only, so the local copy is best effort only — it must never
+    # be able to fail the run.
     os.makedirs("/output", exist_ok=True)
     with open("/output/entry.txt", "w", encoding="utf-8") as f:
         f.write(ENTRY)
+    written = []
+    try:
+        with open(os.path.join(here, "entry.txt"), "w", encoding="utf-8") as f:
+            f.write(ENTRY)
+        written.append(os.path.join(here, "entry.txt"))
+    except OSError:
+        pass
+    # Read back every copy we wrote and fail loudly if one differs: a
+    # silent partial write would hand the gate a different word.
+    for path in ["/output/entry.txt"] + written:
+        with open(path, encoding="utf-8") as f:
+            if f.read() != ENTRY:
+                raise ValueError(f"read-back mismatch in {path}")
     print(ENTRY)
 
 
